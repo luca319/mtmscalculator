@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MTMS — Deadline Budget Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #F8FAFC;
+    color: #1E293B;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #CC1042 0%, #8B0A2E 100%);
+    border-radius: 16px;
+    padding: 32px;
+    color: white;
+    margin-bottom: 24px;
+  }
+  .header-tag {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    opacity: 0.8;
+    margin-bottom: 8px;
+  }
+  .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .header p { font-size: 14px; opacity: 0.85; line-height: 1.5; }
+
+  /* Card */
+  .card {
+    background: white;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  /* Input Grid */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 600px) { .input-grid { grid-template-columns: 1fr; } }
+
+  .input-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748B;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .input-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: #1E293B;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus {
+    outline: none;
+    border-color: #CC1042;
+    box-shadow: 0 0 0 3px rgba(204, 16, 66, 0.1);
+  }
+
+  /* Calculate Button */
+  .calc-btn {
+    background: #CC1042;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .calc-btn:hover { background: #A30D35; }
+
+  /* Results */
+  .results { display: none; }
+  .results.show { display: block; }
+
+  .comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 600px) {
+    .comparison-grid { grid-template-columns: 1fr; }
+    .arrow-col { transform: rotate(90deg); }
+  }
+
+  .plan-box {
+    background: #F8FAFC;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .plan-box.original { border-color: #94A3B8; }
+  .plan-box.updated { border-color: #CC1042; }
+
+  .plan-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .plan-box.original .plan-label { color: #64748B; }
+  .plan-box.updated .plan-label { color: #CC1042; }
+
+  .plan-deadline {
+    font-size: 14px;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 12px;
+  }
+  .plan-days {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .plan-box.original .plan-days { color: #475569; }
+  .plan-box.updated .plan-days { color: #CC1042; }
+
+  .plan-unit { font-size: 13px; color: #64748B; font-weight: 500; }
+
+  .arrow-col {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #94A3B8;
+  }
+
+  /* Change Badge */
+  .change-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 24px;
+  }
+  .change-badge.shortened { background: #FEE2E2; color: #DC2626; }
+  .change-badge.extended { background: #DCFCE7; color: #16A34A; }
+  .change-badge.same { background: #F1F5F9; color: #64748B; }
+
+  /* Day Boxes */
+  .breakdown-section { margin-top: 20px; }
+  .breakdown-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+  .day-boxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 16px;
+  }
+  .day-box {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-weight: 700;
+    color: white;
+  }
+  .day-box.original { background: #94A3B8; }
+  .day-box.updated { background: #CC1042; }
+
+  /* Scenario Buttons */
+  .scenarios {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .scenario-btn {
+    padding: 8px 16px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 8px;
+    background: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .scenario-btn:hover { border-color: #CC1042; color: #CC1042; }
+  .scenario-btn .emoji { margin-right: 4px; }
+
+  /* Info Box */
+  .info-box {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #1E40AF;
+    line-height: 1.5;
+    margin-top: 20px;
+  }
+  .info-box strong { font-weight: 700; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    color: #94A3B8;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-tag">MTMS • Task Management System</div>
+    <h1>Deadline Budget Calculator</h1>
+    <p>Test how changing a task's deadline affects the budget days calculation.<br />
+    Working Days = Monday to Friday only (excludes weekends).</p>
+  </div>
+
+  <!-- Quick Scenarios -->
+  <div class="card">
+    <div class="card-title">
+      <span class="icon" style="background: #FEF3C7; color: #D97706;">⚡</span>
+      Quick Scenarios — Click to load
+    </div>
+    <div class="scenarios">
+      <button class="scenario-btn" onclick="loadScenario('shortened')">
+        <span class="emoji">📉</span> Deadline Shortened
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('extended')">
+        <span class="emoji">📈</span> Deadline Extended
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('same')">
+        <span class="emoji">➡️</span> No Change
+      </button>
+    </div>
+  </div>
+
+  <!-- Calculator Input -->
+  <div class="card">
+    <div class="card-title">
+      <span class="icon" style="background: #DBEAFE; color: #2563EB;">📅</span>
+      Enter Dates
+    </div>
+    <div class="input-grid">
+      <div class="input-group">
+        <label>Task Created Date</label>
+        <input type="date" id="createdDate" />
+      </div>
+      <div class="input-group">
+        <label>Original Deadline</label>
+        <input type="date" id="originalDeadline" />
+      </div>
+      <div class="input-group">
+        <label>New Deadline</label>
+        <input type="date" id="newDeadline" />
+      </div>
+    </div>
+    <button class="calc-btn" onclick="calculate()">Calculate Budget Days</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: #DCFCE7; color: #16A34A;">📊</span>
+        Result
+      </div>
+
+      <!-- Change Badge -->
+      <div style="text-align: center; margin-bottom: 20px;">
+        <span class="change-badge" id="changeBadge"></span>
+      </div>
+
+      <!-- Comparison -->
+      <div class="comparison-grid">
+        <div class="plan-box original">
+          <div class="plan-label">Original Plan</div>
+          <div class="plan-deadline" id="origDeadlineLabel"></div>
+          <div class="plan-days" id="origDays"></div>
+          <div class="plan-unit">working days</div>
+        </div>
+        <div class="arrow-col">→</div>
+        <div class="plan-box updated">
+          <div class="plan-label">After Change</div>
+          <div class="plan-deadline" id="newDeadlineLabel"></div>
+          <div class="plan-days" id="newDays"></div>
+          <div class="plan-unit">working days</div>
+        </div>
+      </div>
+
+      <!-- Day Boxes -->
+      <div class="breakdown-section">
+        <div class="breakdown-label">Original Deadline Breakdown (<span id="origBoxCount"></span> working days)</div>
+        <div class="day-boxes" id="origBoxes"></div>
+
+        <div class="breakdown-label">New Deadline Breakdown (<span id="newBoxCount"></span> working days)</div>
+        <div class="day-boxes" id="newBoxes"></div>
+      </div>
+
+      <div class="info-box">
+        <strong>What this means:</strong><br />
+        <span id="explanationText"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    MTMS Deadline Budget Calculator • Option B Preview Tool<br />
+    Working Days = Monday to Friday (weekends excluded)
+  </div>
+
+</div>
+
+<script>
+  // Count working days between two dates (Mon-Fri only)
+  function countWorkingDays(startDate, endDate) {
+    let count = 0;
+    const current = new Date(startDate);
+    const end = new Date(endDate);
+
+    // Ensure we're counting from the day after start to the end date (inclusive)
+    current.setDate(current.getDate() + 1);
+
+    while (current <= end) {
+      const day = current.getDay();
+      if (day !== 0 && day !== 6) { // Not Sunday (0) or Saturday (6)
+        count++;
+      }
+      current.setDate(current.getDate() + 1);
+    }
+    return count;
+  }
+
+  // Format date for display
+  function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('en-US', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  // Generate day boxes HTML
+  function generateDayBoxes(count, cssClass) {
+    let html = '';
+    for (let i = 1; i <= count; i++) {
+      html += `<div class="day-box ${cssClass}">${i}</div>`;
+    }
+    return html;
+  }
+
+  // Load preset scenario
+  function loadScenario(type) {
+    const created = document.getElementById('createdDate');
+    const original = document.getElementById('originalDeadline');
+    const newDl = document.getElementById('newDeadline');
+
+    if (type === 'shortened') {
+      created.value = '2026-03-01';
+      original.value = '2026-03-31';
+      newDl.value = '2026-03-14';
+    } else if (type === 'extended') {
+      created.value = '2026-03-01';
+      original.value = '2026-03-14';
+      newDl.value = '2026-03-31';
+    } else if (type === 'same') {
+      created.value = '2026-03-01';
+      original.value = '2026-03-31';
+      newDl.value = '2026-03-31';
+    }
+
+    calculate();
+  }
+
+  // Main calculation
+  function calculate() {
+    const createdStr = document.getElementById('createdDate').value;
+    const originalStr = document.getElementById('originalDeadline').value;
+    const newStr = document.getElementById('newDeadline').value;
+
+    if (!createdStr || !originalStr || !newStr) {
+      alert('Please fill in all three dates.');
+      return;
+    }
+
+    const created = new Date(createdStr);
+    const original = new Date(originalStr);
+    const newDl = new Date(newStr);
+
+    if (original <= created) {
+      alert('Original Deadline must be after Created Date.');
+      return;
+    }
+    if (newDl <= created) {
+      alert('New Deadline must be after Created Date.');
+      return;
+    }
+
+    const origWorkingDays = countWorkingDays(created, original);
+    const newWorkingDays = countWorkingDays(created, newDl);
+    const diff = newWorkingDays - origWorkingDays;
+
+    // Show results
+    document.getElementById('results').classList.add('show');
+
+    // Deadlines
+    document.getElementById('origDeadlineLabel').textContent = formatDate(originalStr);
+    document.getElementById('newDeadlineLabel').textContent = formatDate(newStr);
+
+    // Days
+    document.getElementById('origDays').textContent = origWorkingDays;
+    document.getElementById('newDays').textContent = newWorkingDays;
+
+    // Box counts
+    document.getElementById('origBoxCount').textContent = origWorkingDays;
+    document.getElementById('newBoxCount').textContent = newWorkingDays;
+
+    // Day boxes
+    document.getElementById('origBoxes').innerHTML = generateDayBoxes(Math.min(origWorkingDays, 60), 'original');
+    document.getElementById('newBoxes').innerHTML = generateDayBoxes(Math.min(newWorkingDays, 60), 'updated');
+
+    // Change badge
+    const badge = document.getElementById('changeBadge');
+    if (diff < 0) {
+      badge.className = 'change-badge shortened';
+      badge.textContent = `📉 Shortened by ${Math.abs(diff)} working days`;
+    } else if (diff > 0) {
+      badge.className = 'change-badge extended';
+      badge.textContent = `📈 Extended by ${diff} working days`;
+    } else {
+      badge.className = 'change-badge same';
+      badge.textContent = `➡️ No change — same number of working days`;
+    }
+
+    // Explanation text
+    const explanation = document.getElementById('explanationText');
+    if (diff < 0) {
+      explanation.textContent = `The deadline was shortened. The budget changes from ${origWorkingDays} to ${newWorkingDays} working days (${Math.abs(diff)} fewer days). The team will have less time to complete the task. The Deadline Breakdown visual on the task page will update to show ${newWorkingDays} day boxes instead of ${origWorkingDays}.`;
+    } else if (diff > 0) {
+      explanation.textContent = `The deadline was extended. The budget changes from ${origWorkingDays} to ${newWorkingDays} working days (${diff} more days). The team will have more time to complete the task. The Deadline Breakdown visual on the task page will update to show ${newWorkingDays} day boxes instead of ${origWorkingDays}.`;
+    } else {
+      explanation.textContent = `The deadline date changed but the number of working days remains the same (${origWorkingDays} days). The Deadline Breakdown visual stays unchanged.`;
+    }
+
+    // Scroll to results
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+
+</body>
+</html>
